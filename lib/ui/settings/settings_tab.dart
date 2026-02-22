@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../logging/client_logger.dart';
 import '../../network/web_api_client.dart';
+import '../../sync/backup_setting.dart';
 
 class SettingsTab extends StatefulWidget {
   const SettingsTab({
@@ -24,6 +25,22 @@ class SettingsTab extends StatefulWidget {
 class _SettingsTabState extends State<SettingsTab>
     with AutomaticKeepAliveClientMixin {
   bool _sharingLogs = false;
+  bool _backupStopped = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBackupState();
+  }
+
+  Future<void> _loadBackupState() async {
+    final stopped = await BackupSetting.isStopped();
+    if (mounted) {
+      setState(() {
+        _backupStopped = stopped;
+      });
+    }
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -290,6 +307,20 @@ class _SettingsTabState extends State<SettingsTab>
             title: const Text('Change Password'),
             trailing: const Icon(Icons.chevron_right),
             onTap: _changePassword,
+          ),
+          const Divider(height: 32),
+
+          // Backup section
+          _SectionHeader('Backup'),
+          SwitchListTile(
+            secondary: const Icon(Icons.backup_outlined),
+            title: const Text('Stop Backup'),
+            subtitle: const Text('Pauses background uploading'),
+            value: _backupStopped,
+            onChanged: (val) {
+              setState(() => _backupStopped = val);
+              BackupSetting.setStopped(val);
+            },
           ),
           const Divider(height: 32),
 

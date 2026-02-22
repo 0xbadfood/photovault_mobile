@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
 import '../network/protocol_client.dart';
+import 'backup_setting.dart';
 import 'transmit_queue.dart';
 
 class UploadProgress {
@@ -58,6 +59,10 @@ class Uploader {
       final buffer = Uint8List(item.chunkSize);
 
       while (item.offset < fileLength) {
+        while (await BackupSetting.isStopped()) {
+          await Future<void>.delayed(const Duration(seconds: 60));
+        }
+
         await raf.setPosition(item.offset);
         final read = await raf.readInto(buffer);
         if (read <= 0) break;
@@ -110,6 +115,10 @@ class Uploader {
     final checksum = await _contentChecksum(item.path, fileLength, item.chunkSize);
 
     while (item.offset < fileLength) {
+      while (await BackupSetting.isStopped()) {
+        await Future<void>.delayed(const Duration(seconds: 60));
+      }
+
       final remaining = fileLength - item.offset;
       final requestSize = remaining > item.chunkSize ? item.chunkSize : remaining;
 
